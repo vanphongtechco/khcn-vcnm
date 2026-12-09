@@ -27,9 +27,16 @@ button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;backgr
  function tb(){var a=navigator.userAgent||'';var os=/Windows/.test(a)?'Windows':/Android/.test(a)?'Android':/iPhone|iPad/.test(a)?'iPhone/iPad':/Mac OS/.test(a)?'Mac':/Linux/.test(a)?'Linux':'Khác';var br=/Edg\//.test(a)?'Edge':/OPR\//.test(a)?'Opera':/CocCoc/.test(a)?'Cốc Cốc':/Chrome\//.test(a)?'Chrome':/Firefox\//.test(a)?'Firefox':/Safari\//.test(a)?'Safari':'trình duyệt khác';return (/Mobi/.test(a)?'điện thoại ':'máy tính ')+os+', '+br}
  function post(o,lan){lan=lan||1;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){if(r.status===429||r.status>=500)throw new Error('ban');return r.text()}).then(function(t){if(/^\s*</.test(t))throw new Error('html');return JSON.parse(t)}).catch(function(e){if(lan>=4)throw e;msg('Máy chủ đang bận, đang thử lại ('+(lan+1)+'/4)…');return new Promise(function(ok){setTimeout(ok,lan*1500)}).then(function(){return post(o,lan+1)})})}
  function xoa(){try{Object.keys(localStorage).filter(function(k){return /^khcn_/.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
- async function nap(wtk,boot){msg('Đang mở cổng hồ sơ…');var r=await post({action:'app',wtk:wtk});
-  if(!r||!r.ok||!r.html){if(r&&r.canDN){xoa()}msg((r&&r.err)||'Không mở được cổng hồ sơ');el('bt').disabled=false;return false}
-  window.__BOOT=boot||{};document.open();document.write(r.html);document.close();return true}
+ /* v273: lưu mã giao diện (không có số liệu) trên máy theo phiên bản – lần sau chỉ tải số liệu riêng của người dùng */
+ function idb(){return new Promise(function(ok,no){var q=indexedDB.open('khcn-giao-dien',1);q.onupgradeneeded=function(){q.result.createObjectStore('t')};q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})}
+ function idbLay(k){return idb().then(function(db){return new Promise(function(ok){var q=db.transaction('t').objectStore('t').get(k);q.onsuccess=function(){ok(q.result||null)};q.onerror=function(){ok(null)}})}).catch(function(){return null})}
+ function idbGhi(k,v){return idb().then(function(db){return new Promise(function(ok){var tx=db.transaction('t','readwrite');tx.objectStore('t').put(v,k);tx.oncomplete=function(){ok(1)};tx.onerror=function(){ok(0)}})}).catch(function(){return 0})}
+ async function nap(wtk,boot){msg('Đang mở cổng hồ sơ…');var C=await idbLay('app');var r=await post({action:'app',wtk:wtk,tach:1,ban:(C&&C.ban)||''});var html=r&&r.html;
+  if(r&&r.ok&&r.tach){var tpl=r.tpl||((C&&String(C.ban)===String(r.ban))?C.t:null);
+   if(!tpl){r=await post({action:'app',wtk:wtk});html=r&&r.html}
+   else{if(r.tpl)await idbGhi('app',{ban:r.ban,t:r.tpl});html=r.data!=null?tpl.replace('/*@@KHCN_DATA@@*/{}',function(){return r.data}):tpl}}
+  if(!r||!r.ok||!html){if(r&&r.canDN){xoa()}msg((r&&r.err)||'Không mở được cổng hồ sơ');el('bt').disabled=false;return false}
+  window.__BOOT=boot||{};document.open();document.write(html);document.close();return true}
  var w=null;try{w=JSON.parse(localStorage.getItem('khcn_wtk')||'null')}catch(e){}
  if(w&&w.tk&&w.han>Date.now()){el('bt').disabled=true;nap(w.tk,{u:w.u}).catch(function(){el('bt').disabled=false;msg('Không kết nối được máy chủ. Bấm Đăng nhập để thử lại.')})}
  else{xoa()}
