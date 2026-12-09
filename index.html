@@ -25,18 +25,18 @@ button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;backgr
  function msg(t){el('m').textContent=t||''}
  async function hpw(u,p){try{var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('khcn|'+u+'|'+p));return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}catch(e){return 'x'+btoa(unescape(encodeURIComponent(u+'|'+p)))}}
  function tb(){var a=navigator.userAgent||'';var os=/Windows/.test(a)?'Windows':/Android/.test(a)?'Android':/iPhone|iPad/.test(a)?'iPhone/iPad':/Mac OS/.test(a)?'Mac':/Linux/.test(a)?'Linux':'Khác';var br=/Edg\//.test(a)?'Edge':/OPR\//.test(a)?'Opera':/CocCoc/.test(a)?'Cốc Cốc':/Chrome\//.test(a)?'Chrome':/Firefox\//.test(a)?'Firefox':/Safari\//.test(a)?'Safari':'trình duyệt khác';return (/Mobi/.test(a)?'điện thoại ':'máy tính ')+os+', '+br}
- function post(o){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
+ function post(o,lan){lan=lan||1;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){if(r.status===429||r.status>=500)throw new Error('ban');return r.text()}).then(function(t){if(/^\s*</.test(t))throw new Error('html');return JSON.parse(t)}).catch(function(e){if(lan>=4)throw e;msg('Máy chủ đang bận, đang thử lại ('+(lan+1)+'/4)…');return new Promise(function(ok){setTimeout(ok,lan*1500)}).then(function(){return post(o,lan+1)})})}
  function xoa(){try{Object.keys(localStorage).filter(function(k){return /^khcn_/.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
  async function nap(wtk,boot){msg('Đang mở cổng hồ sơ…');var r=await post({action:'app',wtk:wtk});
   if(!r||!r.ok||!r.html){if(r&&r.canDN){xoa()}msg((r&&r.err)||'Không mở được cổng hồ sơ');el('bt').disabled=false;return false}
   window.__BOOT=boot||{};document.open();document.write(r.html);document.close();return true}
  var w=null;try{w=JSON.parse(localStorage.getItem('khcn_wtk')||'null')}catch(e){}
- if(w&&w.tk&&w.han>Date.now()){el('bt').disabled=true;nap(w.tk,{u:w.u}).catch(function(){el('bt').disabled=false;msg('Không kết nối được máy chủ')})}
+ if(w&&w.tk&&w.han>Date.now()){el('bt').disabled=true;nap(w.tk,{u:w.u}).catch(function(){el('bt').disabled=false;msg('Không kết nối được máy chủ. Bấm Đăng nhập để thử lại.')})}
  else{xoa()}
  el('f').onsubmit=async function(ev){ev.preventDefault();var u=el('u').value.trim().toLowerCase(),p=el('p').value;if(!u||!p)return;el('bt').disabled=true;msg('Đang đăng nhập…');
   try{var h=await hpw(u,p);var r=await post({action:'tkLogin',u:u,h:h,tb:tb()});
    if(!r||!r.ok||!r.wtk){msg(r&&r.err?(/Sai mật khẩu/.test(r.err)?'Sai mật khẩu.':r.err):'Không đăng nhập được');el('bt').disabled=false;return}
    localStorage.setItem('khcn_wtk',JSON.stringify({u:u,tk:r.wtk,han:Date.now()+6*3600e3}));localStorage.setItem('khcn_user',u);el('p').value='';
-   await nap(r.wtk,{u:u,h:h,r:r})}catch(e){msg('Không kết nối được máy chủ');el('bt').disabled=false}};
+   await nap(r.wtk,{u:u,h:h,r:r})}catch(e){msg('Không kết nối được máy chủ. Bấm Đăng nhập để thử lại.');el('bt').disabled=false}};
 })();
 </script></body></html>
