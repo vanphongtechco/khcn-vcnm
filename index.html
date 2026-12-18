@@ -20,7 +20,7 @@ button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;backgr
 </form>
 <script>
 /* v-phien (18/12/2026): anh Bình bỏ giới hạn đăng xuất – phiên lưu bền trong localStorage (đóng tab/trình duyệt vẫn còn đăng nhập), hạn 10 năm; chỉ thoát khi bấm Đăng xuất / Đăng xuất mọi nơi hoặc tài khoản bị khóa. Chuyển phiên đang mở ở sessionStorage (bản cũ) sang localStorage. */
-(function(){try{var L=window.localStorage,S=window.sessionStorage;Object.keys(S).forEach(function(k){if(/^khcn_/.test(k)&&L.getItem(k)==null)L.setItem(k,S.getItem(k))});var w=JSON.parse(L.getItem('khcn_wtk')||'null');if(w&&w.tk&&w.han<Date.now()+365*864e5){w.han=Date.now()+3650*864e5;L.setItem('khcn_wtk',JSON.stringify(w))}}catch(e){}})();
+(function(){try{Storage.prototype.__khcn=1;/* chặn đoạn v94 trong khcn-app.html (nó bỏ qua khi đã có cờ này) – nếu không nó xóa phiên trong localStorage và đẩy sang sessionStorage */var L=window.localStorage,S=window.sessionStorage;Object.keys(S).forEach(function(k){if(/^khcn_/.test(k)&&L.getItem(k)==null)L.setItem(k,S.getItem(k))});var w=JSON.parse(L.getItem('khcn_wtk')||'null');if(w&&w.tk&&w.han<Date.now()+365*864e5){w.han=Date.now()+3650*864e5;L.setItem('khcn_wtk',JSON.stringify(w))}}catch(e){}})();
 (function(){
  var API='https://script.google.com/macros/s/AKfycbzTScQRpBPNUavXsk4ErBhrWtbG5ML-ECice5qlJL_fXH-bSMi8wYp_PaKHSu9xTQRz/exec';var el=function(i){return document.getElementById(i)};
  function msg(t){el('m').textContent=t||''}
